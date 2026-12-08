@@ -197,7 +197,7 @@ async function run() {
     result = {
       url: null,
       warnings: [],
-      error: `The mod check crashed: ${getErrorMessage(error)}`,
+      errors: [`The mod check crashed: ${getErrorMessage(error)}`],
     };
   }
 
@@ -206,8 +206,8 @@ async function run() {
     reportCommentId,
   );
 
-  if (result.error) {
-    console.log(`Mod check failed: ${result.error}`);
+  if (result.errors.length > 0) {
+    console.log(`Mod check failed:\n${result.errors.join("\n")}`);
     return;
   }
 

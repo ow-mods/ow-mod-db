@@ -6,7 +6,7 @@ import { getOctokit } from "../helpers/octokit.ts";
 export type CheckResult = {
   url: string | null;
   warnings: string[];
-  error: string | null;
+  errors: string[];
 };
 
 type CheckModOptions = {
@@ -42,143 +42,156 @@ function fixVersion(version: string) {
 export async function checkMod(options: CheckModOptions): Promise<CheckResult> {
   const octokit = getOctokit();
   const warnings: string[] = [];
+  const errors: string[] = [];
 
+  const result = (url: string | null): CheckResult => ({
+    url: errors.length > 0 ? null : url,
+    warnings,
+    errors,
+  });
+
+  if (
+    !/^[A-Za-z0-9._, -]+$/.test(options.expectedUniqueName) ||
+    options.expectedUniqueName === "." ||
+    options.expectedUniqueName === ".."
+  ) {
+    errors.push(
+      `The unique name "${options.expectedUniqueName}" can't be used as a file name. Mod unique names may only contain letters, numbers, spaces, and the characters ".", "_", ",", and "-".`,
+    );
+  }
+
+  const existingName = options.mods.get(options.expectedUniqueName);
+  if (existingName) {
+    errors.push(
+      `This unique name appears to be in use by another mod (${existingName}), please choose a different one`,
+    );
+  }
+
+  const [owner, repoName] = options.repo.split("/");
+  if (!owner || !repoName) {
+    throw new Error(`Invalid repo: ${options.repo}`);
+  }
+
+  let repo;
   try {
-    if (
-      !/^[A-Za-z0-9._, -]+$/.test(options.expectedUniqueName) ||
-      options.expectedUniqueName === "." ||
-      options.expectedUniqueName === ".."
-    ) {
-      fail(
-        `The unique name "${options.expectedUniqueName}" can't be used as a file name. Mod unique names may only contain letters, numbers, spaces, and the characters ".", "_", ",", and "-".`,
-      );
-    }
-
-    const existingName = options.mods.get(options.expectedUniqueName);
-    if (existingName) {
-      fail(
-        `This unique name appears to be in use by another mod (${existingName}), please choose a different one`,
-      );
-    }
-
-    const [owner, repoName] = options.repo.split("/");
-    if (!owner || !repoName) {
-      throw new Error(`Invalid repo: ${options.repo}`);
-    }
-
-    let description: string | null | undefined;
-    try {
-      const { data } = await octokit.rest.repos.get({ owner, repo: repoName });
-      description = data.description;
-    } catch (error) {
-      if (isNotFound(error)) {
-        fail(
-          "This mod's repo doesn't appear to exist, please double check the URL you specified",
-        );
-      }
-      throw error;
-    }
-
-    let release;
-    try {
-      const { data } = await octokit.rest.repos.getLatestRelease({
-        owner,
-        repo: repoName,
-      });
-      release = data;
-    } catch (error) {
-      if (isNotFound(error)) {
-        fail(
-          "This mod appears to be missing a release, did you forget to publish it?",
-        );
-      }
-      throw error;
-    }
-
-    const expectedVersion = fixVersion(release.tag_name);
-    if (!semver.valid(expectedVersion)) {
-      warnings.push(
-        `The git tag (${release.tag_name}) of this mod's release is not parsable semver, this can cause your mod to always be marked as out of date on the mod manager`,
-      );
-    }
-
-    const asset = release.assets.find((asset) => asset.name.endsWith(".zip"));
-    if (!asset) {
-      fail(
-        "This mod has a release, but it's missing the mod asset, make sure you've uploaded a ZIP file",
-      );
-    }
-    const downloadUrl = asset.browser_download_url;
-
-    if (!description) {
-      fail(
-        "This mod's repo doesn't have a description, the description is used on the manager and website to describe your mod. You can add one by clicking the pencil icon on the right sidebar on your repo's main page",
-      );
-    }
-
-    try {
-      await octokit.rest.repos.getReadme({ owner, repo: repoName });
-    } catch (error) {
-      if (!isNotFound(error)) {
-        throw error;
-      }
-
-      warnings.push(
-        "This mod's repo doesn't have a README, the README is used on the website to describe your mod. You can add one by creating a file called `README.md` at the root of your repo",
-      );
-    }
-
-    let license: string | null = null;
-    try {
-      const { data } = await octokit.rest.licenses.getForRepo({
-        owner,
-        repo: repoName,
-      });
-      license = data.license?.spdx_id ?? null;
-    } catch (error) {
-      if (!isNotFound(error)) {
-        throw error;
-      }
-
-      // No license file.
-    }
-
-    if (!license || !VALID_SPDX_LICENSES.includes(license.trim())) {
-      fail(
-        `This mod is not using an open source license. Please license it. (See [Choose a license](https://choosealicense.com/) for details). Current License: ${license ?? "No License"}`,
-      );
-    }
-
-    const manifest = await downloadAndParseManifest(downloadUrl);
-
-    const actualVersion = manifest.version;
-    if (actualVersion !== expectedVersion) {
-      fail(
-        `The version of this mod's manifest does not match the tag of the release, expected ${expectedVersion} (from the release tag), got ${actualVersion} (from the mod's manifest.json). This can cause your mod to always be marked as out of date on the mod manager.`,
-      );
-    }
-
-    if (manifest.uniqueName !== options.expectedUniqueName) {
-      fail(
-        `The unique name of this mod is not what was expected, expected ${options.expectedUniqueName} (from the unique name you gave), got ${manifest.uniqueName} (from the mod's manifest.json)`,
-      );
-    }
-
-    for (const dependency of manifest.dependencies ?? []) {
-      if (!options.mods.has(dependency)) {
-        fail(
-          `This mod depends on another mod that seemingly doesn't exist: ${dependency}`,
-        );
-      }
-    }
-
-    return { url: downloadUrl, warnings, error: null };
+    const { data } = await octokit.rest.repos.get({ owner, repo: repoName });
+    repo = data;
   } catch (error) {
-    if (error instanceof CheckError) {
-      return { url: null, warnings, error: error.message };
+    if (isNotFound(error)) {
+      errors.push(
+        "This mod's repo doesn't appear to exist, please double check the URL you specified",
+      );
+      return result(null);
     }
     throw error;
   }
+
+  if (!repo.description) {
+    errors.push(
+      "This mod's repo doesn't have a description, the description is used on the manager and website to describe your mod. You can add one by clicking the pencil icon on the right sidebar on your repo's main page",
+    );
+  }
+
+  try {
+    await octokit.rest.repos.getReadme({ owner, repo: repoName });
+  } catch (error) {
+    if (!isNotFound(error)) {
+      throw error;
+    }
+
+    warnings.push(
+      "This mod's repo doesn't have a README, the README is used on the website to describe your mod. You can add one by creating a file called `README.md` at the root of your repo",
+    );
+  }
+
+  let license: string | null = null;
+  try {
+    const { data } = await octokit.rest.licenses.getForRepo({
+      owner,
+      repo: repoName,
+    });
+    license = data.license?.spdx_id ?? null;
+  } catch (error) {
+    if (!isNotFound(error)) {
+      throw error;
+    }
+
+    // No license file.
+  }
+
+  if (!license || !VALID_SPDX_LICENSES.includes(license.trim())) {
+    errors.push(
+      `This mod is not using an open source license. Please license it. (See [Choose a license](https://choosealicense.com/) for details). Current License: ${license ?? "No License"}`,
+    );
+  }
+
+  let release;
+  try {
+    const { data } = await octokit.rest.repos.getLatestRelease({
+      owner,
+      repo: repoName,
+    });
+    release = data;
+  } catch (error) {
+    if (isNotFound(error)) {
+      errors.push(
+        "This mod appears to be missing a release, did you forget to publish it?",
+      );
+      return result(null);
+    }
+    throw error;
+  }
+
+  const expectedVersion = fixVersion(release.tag_name);
+  if (!semver.valid(expectedVersion)) {
+    warnings.push(
+      `The git tag (${release.tag_name}) of this mod's release is not parsable semver, this can cause your mod to always be marked as out of date on the mod manager`,
+    );
+  }
+
+  const asset = release.assets.find((asset) => asset.name.endsWith(".zip"));
+  if (!asset) {
+    errors.push(
+      "This mod has a release, but it's missing the mod asset, make sure you've uploaded a ZIP file",
+    );
+    return result(null);
+  }
+  const downloadUrl = asset.browser_download_url;
+
+  let manifest: Manifest;
+  try {
+    manifest = await downloadAndParseManifest(downloadUrl);
+  } catch (error) {
+    if (error instanceof CheckError) {
+      errors.push(error.message);
+      return result(null);
+    }
+    throw error;
+  }
+
+  if (manifest.version !== expectedVersion) {
+    errors.push(
+      `The version of this mod's manifest does not match the tag of the release, expected ${expectedVersion} (from the release tag), got ${manifest.version} (from the mod's manifest.json). This can cause your mod to always be marked as out of date on the mod manager.`,
+    );
+  }
+
+  if (manifest.uniqueName !== options.expectedUniqueName) {
+    errors.push(
+      `The unique name of this mod is not what was expected, expected ${options.expectedUniqueName} (from the unique name you gave), got ${manifest.uniqueName} (from the mod's manifest.json)`,
+    );
+  }
+
+  const missingDependencies = (manifest.dependencies ?? []).filter(
+    (dependency) => !options.mods.has(dependency),
+  );
+
+  if (missingDependencies.length > 0) {
+    errors.push(
+      `This mod depends on mods that seemingly don't exist: ${missingDependencies.join(", ")}`,
+    );
+  }
+
+  return result(downloadUrl);
 }
 
 async function downloadAndParseManifest(url: string): Promise<Manifest> {
@@ -310,8 +323,8 @@ function parseManifest(raw: string): Manifest {
 
 export function renderMarkdown(result: CheckResult) {
   const issues: string[] = [];
-  if (result.error) {
-    issues.push(`> [!CAUTION]\n> ${result.error}`);
+  for (const error of result.errors) {
+    issues.push(`> [!CAUTION]\n> ${error}`);
   }
   for (const warning of result.warnings) {
     issues.push(`> [!WARNING]\n> ${warning}`);
@@ -323,7 +336,7 @@ export function renderMarkdown(result: CheckResult) {
 
   let out = "### Results\n\n";
 
-  if (!result.error) {
+  if (result.errors.length === 0) {
     out += "> ✔ Success! This mod passed all checks!\n\n";
 
     if (result.url) {
