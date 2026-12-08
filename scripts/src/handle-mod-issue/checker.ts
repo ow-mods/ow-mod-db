@@ -111,7 +111,7 @@ export async function checkMod(options: CheckModOptions): Promise<CheckResult> {
     const downloadUrl = asset.browser_download_url;
 
     if (!description) {
-      warnings.push(
+      fail(
         "This mod's repo doesn't have a description, the description is used on the manager and website to describe your mod. You can add one by clicking the pencil icon on the right sidebar on your repo's main page",
       );
     }
