@@ -3,10 +3,7 @@ import path from "node:path";
 
 import { parseRequiredArgs } from "../helpers/args.ts";
 import { getOctokit } from "../helpers/octokit.ts";
-import {
-  ADD_MOD_LABEL,
-  DATABASE_REPOSITORY,
-} from "../config.ts";
+import { ADD_MOD_LABEL, DATABASE_REPOSITORY } from "../config.ts";
 import { MODS_DIRECTORY_NAME, readMods } from "../mod-list.ts";
 import {
   checkMod,
@@ -22,23 +19,21 @@ const REPORT_COMMENT_MARKER = "<!-- mod-check-report -->";
 const RETRY_HINT =
   "You can retry this check anytime by commenting `checker, retry`.";
 
-const values = parseRequiredArgs(
-  {
-    options: {
-      modsDirectory: { type: "string" },
-      issueTemplateFile: { type: "string" },
-      issueNumber: { type: "string" },
-      commentAuthor: { type: "string" },
-      force: { type: "boolean" },
-    },
-    required: [
-      "modsDirectory",
-      "issueTemplateFile",
-      "issueNumber",
-      "commentAuthor",
-    ],
+const values = parseRequiredArgs({
+  options: {
+    modsDirectory: { type: "string" },
+    issueTemplateFile: { type: "string" },
+    issueNumber: { type: "string" },
+    commentAuthor: { type: "string" },
+    force: { type: "boolean" },
   },
-);
+  required: [
+    "modsDirectory",
+    "issueTemplateFile",
+    "issueNumber",
+    "commentAuthor",
+  ],
+});
 
 const {
   modsDirectory,
@@ -189,9 +184,7 @@ async function run() {
   const reportCommentId = await postComment(buildPendingComment());
 
   const existingMods = await readMods(path.resolve(modsDirectory));
-  const mods = new Map(
-    existingMods.map((mod) => [mod.uniqueName, mod.name]),
-  );
+  const mods = new Map(existingMods.map((mod) => [mod.uniqueName, mod.name]));
 
   let result: CheckResult;
   try {
@@ -228,7 +221,7 @@ async function run() {
     owner: DATABASE_REPOSITORY.owner,
     repo: DATABASE_REPOSITORY.repo,
     title,
-    body: `Created from #${issueNumberValue}\n${form.repoUrl}${authorMention}`,
+    body: `Closes #${issueNumberValue}\n${form.repoUrl}${authorMention}`,
     head: `add-mod-issue-${issueNumberValue}`,
     update: true,
     createWhenEmpty: false,
@@ -252,15 +245,6 @@ async function run() {
       ? `Created/updated pull request #${String(pr.data.number)}`
       : "No pull request created",
   );
-
-  await octokit.rest.issues.update({
-    owner: DATABASE_REPOSITORY.owner,
-    repo: DATABASE_REPOSITORY.repo,
-    issue_number: issueNumberValue,
-    state: "closed",
-  });
-
-  console.log(`Closed issue #${issueNumberValue}`);
 }
 
 run().catch((error) => {
