@@ -48,6 +48,7 @@ export interface BaseMod {
 export interface OutputMod extends BaseMod {
   installCount: number;
   weeklyInstallCount: number;
+  monthlyInstallCountWithRequired: number;
 }
 
 export type DatabaseOutput = {

@@ -41,11 +41,16 @@ export async function buildDatabase(
     nextDatabase,
     installCountsResult,
     weeklyInstallCountsResult,
+    monthlyInstallCountsWithRequiredResult,
   ] = await Promise.allSettled([
     fetchModManager(),
     fetchMods(mods, outputDirectory, previousMods),
-    getInstallCounts(30, cloudflareApiToken),
-    getInstallCounts(8, cloudflareApiToken),
+    getInstallCounts(30, cloudflareApiToken, ["ModInstall"]),
+    getInstallCounts(8, cloudflareApiToken, ["ModInstall"]),
+    getInstallCounts(30, cloudflareApiToken, [
+      "ModInstall",
+      "ModRequiredInstall",
+    ]),
   ] as const);
 
   if (nextDatabase.status === "rejected") {
@@ -55,6 +60,8 @@ export async function buildDatabase(
   const modManager = getSettledResult(modManagerResult);
   const installCounts = getSettledResult(installCountsResult) ?? {};
   const weeklyInstallCounts = getSettledResult(weeklyInstallCountsResult) ?? {};
+  const monthlyInstallCountsWithRequired =
+    getSettledResult(monthlyInstallCountsWithRequiredResult) ?? {};
 
   if (!modManager) {
     throw new Error("Failed to update database: mod manager output is null.");
@@ -64,6 +71,8 @@ export async function buildDatabase(
     ...mod,
     installCount: installCounts[mod.uniqueName] ?? 0,
     weeklyInstallCount: weeklyInstallCounts[mod.uniqueName] ?? 0,
+    monthlyInstallCountWithRequired:
+      monthlyInstallCountsWithRequired[mod.uniqueName] ?? 0,
   }));
 
   const databaseOutput: DatabaseOutput = {

@@ -3,13 +3,14 @@ const CLOUDFLARE_ACCOUNT_ID = "e6aa0d3aeb9351742a2acc8082febc56";
 export async function getInstallCounts(
   daysAgo: number,
   cloudflareApiToken: string,
+  eventNames: string[],
 ) {
   try {
     const query = `
       SELECT blob3, count() as count
       FROM event_counter_analytics
       WHERE blob1 = 'ow-mod-man'
-        AND blob2 = 'ModInstall'
+        AND blob2 IN (${eventNames.map((name) => `'${name}'`).join(", ")})
         AND blob3 IS NOT NULL
         AND timestamp >= NOW() - INTERVAL '${daysAgo}' DAY
       GROUP BY blob3
