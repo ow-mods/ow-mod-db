@@ -42,6 +42,10 @@ ID for the Discord role to ping when there's a mod update.
 
 ID for the Discord role to ping when there's a new mod added to the database.
 
+### `DISCORD_SUBMISSION_ROLE_ID`
+
+ID for the Discord role to ping when there's a new mod submission.
+
 ## Secrets
 
 Edit them in the [repository settings](https://github.com/ow-mods/ow-mod-db/settings/secrets/actions).
@@ -52,7 +56,15 @@ Private key of the same GitHub app from mentioned in [`GH_APP_ID`](#GH_APP_ID). 
 
 ### `DISCORD_HOOK_URL`
 
-Discord web hook URL where all the notifications are sent. Format:
+Discord web hook URL where mod release notifications are sent. Format:
+
+```
+https://discord.com/api/webhooks/XXX/YYY
+```
+
+### `DISCORD_SUBMISSION_HOOK_URL`
+
+Discord web hook URL where new mod submission notifications are sent. Format:
 
 ```
 https://discord.com/api/webhooks/XXX/YYY

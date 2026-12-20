@@ -1,0 +1,35 @@
+name: Notify Submission
+
+on:
+  issues:
+    types: [labeled]
+
+permissions:
+  contents: read
+  issues: read
+
+jobs:
+  notify-submission:
+    runs-on: ubuntu-latest
+    if: github.event.label.name == 'mod-submission'
+
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: "26"
+
+      - run: npm ci
+        working-directory: scripts
+
+      - name: Notify Discord
+        run: >-
+          npm run notify-submission --
+          --issueNumber "${{ github.event.issue.number }}"
+          --issueTemplateFile ../.github/ISSUE_TEMPLATE/add-mod.yml
+        working-directory: scripts
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DISCORD_SUBMISSION_HOOK_URL: ${{ secrets.DISCORD_SUBMISSION_HOOK_URL }}
+          DISCORD_SUBMISSION_ROLE_ID: ${{ vars.DISCORD_SUBMISSION_ROLE_ID }}
