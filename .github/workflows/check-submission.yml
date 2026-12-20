@@ -1,8 +1,8 @@
-name: Handle Mod Issue
+name: Check Submission
 
 on:
   issues:
-    types: [opened, reopened, edited]
+    types: [opened, reopened, edited, labeled]
   issue_comment:
     types: [created]
   workflow_dispatch:
@@ -13,19 +13,20 @@ on:
         type: number
 
 permissions:
-  contents: write
+  contents: read
   issues: write
-  pull-requests: write
 
 jobs:
-  handle-mod-issue:
+  check-submission:
     runs-on: ubuntu-latest
     if: >-
       github.event_name == 'workflow_dispatch' ||
       (
-        github.event.issue.state != 'closed' &&
-        contains(github.event.issue.labels.*.name, 'add-mod') &&
         github.event.issue.pull_request == null &&
+        (
+          github.event.action != 'labeled' ||
+          github.event.label.name == 'mod-submission'
+        ) &&
         (
           github.event.comment == null ||
           startsWith(github.event.comment.body, 'checker, retry')
@@ -50,9 +51,9 @@ jobs:
           private-key: ${{ secrets.GH_APP_PRIVATE_KEY }}
           owner: ${{ github.repository_owner }}
 
-      - name: Handle Mod Issue
+      - name: Check Submission
         run: >-
-          npm run handle-mod-issue --
+          npm run check-submission --
           --modsDirectory ../mods
           --issueTemplateFile ../.github/ISSUE_TEMPLATE/add-mod.yml
           --issueNumber "${{ github.event.inputs.issue-number || github.event.issue.number }}"

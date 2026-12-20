@@ -3,7 +3,6 @@ import { paginateRest } from "@octokit/plugin-paginate-rest";
 import { restEndpointMethods } from "@octokit/plugin-rest-endpoint-methods";
 import { retry } from "@octokit/plugin-retry";
 import { throttling } from "@octokit/plugin-throttling";
-import { createPullRequest } from "octokit-plugin-create-pull-request";
 
 export let rateLimitReached = false;
 
@@ -13,7 +12,6 @@ function createOctokit(token: string) {
     throttling,
     paginateRest,
     restEndpointMethods,
-    createPullRequest,
   );
   return new OctokitWithPlugins({
     auth: token,

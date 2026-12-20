@@ -20,4 +20,12 @@ export const MOD_MANAGER_REPO_URL = "https://github.com/ow-mods/ow-mod-manager";
 
 export const NOTIFICATIONS_FILE_NAME = "notifications.json";
 
-export const ADD_MOD_LABEL = "add-mod";
+export const LABELS = {
+  submission: "mod-submission",
+  approved: "mod-approved",
+  checkPassed: "mod-check-passed",
+  rejected: "mod-rejected",
+  rejectedAi: "mod-rejected-ai",
+} as const;
+
+export const MODS_BRANCH = "source";

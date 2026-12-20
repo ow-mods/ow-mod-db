@@ -8,7 +8,9 @@
   "scripts": {
     "typecheck": "tsc",
     "update-database": "node src/update-database/index.ts",
-    "handle-mod-issue": "node src/handle-mod-issue/index.ts"
+    "check-submission": "node src/mod-submission/check.ts",
+    "accept-submission": "node src/mod-submission/accept.ts",
+    "reject-submission": "node src/mod-submission/reject.ts",
   },
   "dependencies": {
     "@github/issue-parser": "^2.0.0",
@@ -25,7 +27,6 @@
     "ajv": "^8.20.0",
     "commonmark": "^0.31.2",
     "htmlparser2": "^12.0.0",
-    "octokit-plugin-create-pull-request": "^6.0.1",
     "semver": "^7.8.5",
     "sharp": "^0.35.5",
     "typescript": "^7.0.2"
