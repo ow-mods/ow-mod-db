@@ -1,39 +1,31 @@
-name: Handle Mod Issue
+name: Accept Submission
 
 on:
   issues:
-    types: [opened, reopened, edited]
-  issue_comment:
-    types: [created]
-  workflow_dispatch:
-    inputs:
-      issue-number:
-        description: "Issue number to process"
-        required: true
-        type: number
+    types: [labeled]
 
 permissions:
   contents: write
   issues: write
-  pull-requests: write
+
+concurrency:
+  group: mod-submission
+  cancel-in-progress: false
 
 jobs:
-  handle-mod-issue:
+  accept-submission:
     runs-on: ubuntu-latest
     if: >-
-      github.event_name == 'workflow_dispatch' ||
-      (
-        github.event.issue.state != 'closed' &&
-        contains(github.event.issue.labels.*.name, 'add-mod') &&
-        github.event.issue.pull_request == null &&
-        (
-          github.event.comment == null ||
-          startsWith(github.event.comment.body, 'checker, retry')
-        )
-      )
+      github.event.label.name == 'mod-approved' ||
+      github.event.label.name == 'mod-check-passed'
 
     steps:
       - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          ref: master
+          path: database
 
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
@@ -50,14 +42,15 @@ jobs:
           private-key: ${{ secrets.GH_APP_PRIVATE_KEY }}
           owner: ${{ github.repository_owner }}
 
-      - name: Handle Mod Issue
+      - name: Accept Submission
         run: >-
-          npm run handle-mod-issue --
+          npm run accept-submission --
           --modsDirectory ../mods
           --issueTemplateFile ../.github/ISSUE_TEMPLATE/add-mod.yml
-          --issueNumber "${{ github.event.inputs.issue-number || github.event.issue.number }}"
+          --issueNumber "${{ github.event.issue.number }}"
           --commentAuthor "outer-wilds-mods[bot]"
-          ${{ github.event_name == 'workflow_dispatch' && '--force' || '' }}
+          --previousDatabaseFile ../database/database.json
         working-directory: scripts
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

@@ -1,0 +1,68 @@
+name: Check Submission
+
+on:
+  issues:
+    types: [reopened, edited, labeled]
+  issue_comment:
+    types: [created]
+  workflow_dispatch:
+    inputs:
+      issue-number:
+        description: "Issue number to process"
+        required: true
+        type: number
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: check-submission-${{ github.event.issue.number || github.event.inputs.issue-number }}
+  cancel-in-progress: true
+
+jobs:
+  check-submission:
+    runs-on: ubuntu-latest
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (
+        github.event.issue.pull_request == null &&
+        (
+          github.event.action != 'labeled' ||
+          github.event.label.name == 'mod-submission'
+        ) &&
+        (
+          github.event.comment == null ||
+          startsWith(github.event.comment.body, 'checker, retry')
+        )
+      )
+
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: "26"
+
+      - run: npm ci
+        working-directory: scripts
+
+      - name: Generate app token
+        id: app-token
+        uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349 # v2.2.2
+        with:
+          app-id: ${{ vars.GH_APP_ID }}
+          private-key: ${{ secrets.GH_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+
+      - name: Check Submission
+        run: >-
+          npm run check-submission --
+          --modsDirectory ../mods
+          --issueTemplateFile ../.github/ISSUE_TEMPLATE/add-mod.yml
+          --issueNumber "${{ github.event.inputs.issue-number || github.event.issue.number }}"
+          --commentAuthor "outer-wilds-mods[bot]"
+          ${{ github.event_name == 'workflow_dispatch' && '--force' || '' }}
+        working-directory: scripts
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}

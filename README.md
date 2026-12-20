@@ -6,7 +6,7 @@ The database is deployed to GitHub Pages, since GitHub aggressively caches direc
 
 ## Adding a mod
 
-[**Click here to add your mod to the database**](https://github.com/ow-mods/ow-mod-db/issues/new?labels=add-mod&template=add-mod.yml&title=%5BYour+mod+name+here%5D)
+[**Click here to add your mod to the database**](https://github.com/ow-mods/ow-mod-db/issues/new?labels=mod-submission&template=add-mod.yml&title=%5BYour+mod+name+here%5D)
 
 The issue form is the only supported way to add a new mod to the database.
 
@@ -20,7 +20,7 @@ To change the information that you submitted to the mod database, such as the mo
 
 ## How it works
 
-GitHub Actions are used to periodically update the database. Check the [Update Releases workflow](https://github.com/ow-mods/ow-mod-db/blob/source/.github/workflows/update-releases.yml) and the [TypeScript code](https://github.com/ow-mods/ow-mod-db/tree/source/scripts) that fetches the data about each mod and generates the database.
+GitHub Actions are used to periodically update the database. Check the [Update Database workflow](https://github.com/ow-mods/ow-mod-db/blob/source/.github/workflows/update-database.yml) and the [TypeScript code](https://github.com/ow-mods/ow-mod-db/tree/source/scripts) that fetches the data about each mod and generates the database.
 
 ## Variables
 
@@ -30,7 +30,7 @@ Edit them in the [repository settings](https://github.com/ow-mods/ow-mod-db/sett
 
 ID of the GitHub App that handles all the automations. For this org, apps can be managed [here](https://github.com/organizations/ow-mods/settings/apps). This is the numeric ID you can see under "App ID" on the app's "General" settings page.
 
-The app needs **read and write** repository permissions to `Contents`, `Issues` and `Pull Requests`.
+The app needs **read and write** repository permissions to `Contents` and `Issues`.
 
 It must be installed on both `ow-mods/ow-mod-db` and `ow-mods/outerwildsmods.com`.
 

@@ -1,0 +1,45 @@
+name: Reject Submission
+
+on:
+  issues:
+    types: [labeled]
+
+permissions:
+  issues: write
+
+concurrency:
+  group: mod-submission
+  cancel-in-progress: false
+
+jobs:
+  reject-submission:
+    runs-on: ubuntu-latest
+    if: >-
+      github.event.label.name == 'mod-rejected' ||
+      github.event.label.name == 'mod-rejected-ai'
+
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: "26"
+
+      - run: npm ci
+        working-directory: scripts
+
+      - name: Generate app token
+        id: app-token
+        uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349 # v2.2.2
+        with:
+          app-id: ${{ vars.GH_APP_ID }}
+          private-key: ${{ secrets.GH_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+
+      - name: Reject Submission
+        run: >-
+          npm run reject-submission --
+          --issueNumber "${{ github.event.issue.number }}"
+        working-directory: scripts
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
