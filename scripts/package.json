@@ -11,6 +11,7 @@
     "check-submission": "node src/mod-submission/check.ts",
     "accept-submission": "node src/mod-submission/accept.ts",
     "reject-submission": "node src/mod-submission/reject.ts",
+    "notify-submission": "node src/mod-submission/notify.ts"
   },
   "dependencies": {
     "@github/issue-parser": "^2.0.0",
