@@ -322,39 +322,35 @@ function parseManifest(raw: string): Manifest {
 }
 
 export function renderMarkdown(result: CheckResult) {
-  const issues: string[] = [];
-  for (const error of result.errors) {
-    issues.push(`> [!CAUTION]\n> ${error}`);
-  }
-  for (const warning of result.warnings) {
-    issues.push(`> [!WARNING]\n> ${warning}`);
-  }
-
-  const issuesSection = issues.length
-    ? `### Issues\n\n${issues.join("\n\n")}\n\n`
-    : "";
-
-  let out = "### Results\n\n";
+  let top = "";
+  let bottom = "";
 
   if (result.errors.length === 0) {
-    out += "> ✔ Success! This mod passed all checks!\n\n";
+    top += "### ✅ Success! This mod passed all checks!\n\n";
 
     if (result.url) {
-      out +=
+      top +=
         `You can test installing your mod by pasting the link below into your URL bar, ` +
-        `the mod manager should open and install it.\n\n\`\`\`txt\nowmods://install-url/${result.url}\n\`\`\`\n\n`;
+        `the mod manager should open and install it.\n\n\`\`\`txt\nowmods://install-url/${result.url}\n\`\`\`\n\n---`;
     }
-
-    out +=
-      "Now that all checks have passed, please wait until a database admin approves your mod.\n\n";
   } else {
-    out +=
-      "> ❌ Failed, This mod doesn't seem to be valid, please fix the errors above and try again.\n\n";
-    out +=
-      "If you need help or believe this is a mistake, please [join the Discord](https://discord.gg/wusTQYbYTc).\n\n";
+    bottom +=
+      "---\n\nIf you need help or believe this is a mistake, please [join the Discord](https://discord.gg/wusTQYbYTc).\n\n";
   }
 
-  return `## Mod Checker Report\n\nThis is an automated system to check your mod for common issues, please see the results below.\n\n${issuesSection}${out.trimEnd()}\n`;
+  let sections = "";
+  if (result.errors.length > 0) {
+    const errors = result.errors.map((error) => `> [!CAUTION]\n> ${error}`);
+    sections += `### Must-Fix Errors\n\n${errors.join("\n\n")}\n\n`;
+  }
+  if (result.warnings.length > 0) {
+    const warnings = result.warnings.map(
+      (warning) => `> [!WARNING]\n> ${warning}`,
+    );
+    sections += `### Warnings\n\n${warnings.join("\n\n")}\n\n`;
+  }
+
+  return `## Mod Checker Report\n\n${top}${sections}${bottom}`.trimEnd() + "\n";
 }
 
 // Copied from https://github.com/Bwc9876/mods-checker/blob/main/src/licenses.rs
