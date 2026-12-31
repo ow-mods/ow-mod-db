@@ -16,13 +16,12 @@ permissions:
   contents: read
   issues: write
 
-concurrency:
-  group: check-submission-${{ github.event.issue.number || github.event.inputs.issue-number }}
-  cancel-in-progress: true
-
 jobs:
   check-submission:
     runs-on: ubuntu-latest
+    concurrency:
+      group: check-submission-${{ github.event.issue.number || github.event.inputs.issue-number }}
+      cancel-in-progress: true
     if: >-
       github.event_name == 'workflow_dispatch' ||
       (
